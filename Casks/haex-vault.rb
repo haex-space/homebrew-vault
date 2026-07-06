@@ -1,7 +1,7 @@
 cask "haex-vault" do
-  version "2.12.5"
-  sha256 arm:   "31b7c0aff675e1814c3e0b58d0e638427c2c77702b5cb539dd94ccb242aaa329",
-         intel: "687dc7d3efd5f5ded909940e799b68b03bc558d9fe994ee473b4df93e7a69469"
+  version "2.13.0"
+  sha256 arm:   "db15b10d309846e00757ed9cd0135b7bfcffb167de8ee667c81bcaa74da11f8c",
+         intel: "aff0a62af3af9b7278ab2439a0a24731a816667f02dba12643c8e920e92d0340"
 
   url "https://github.com/haex-space/haex-vault/releases/download/v#{version}/Haex.Vault_#{version}_#{Hardware::CPU.intel? ? "x64" : "aarch64"}.dmg",
       verified: "github.com/haex-space/haex-vault/"
