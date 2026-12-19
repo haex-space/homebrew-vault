@@ -1,11 +1,13 @@
 cask "haex-vault" do
-  version "2.17.0"
-  sha256 arm:   "0c019d01a232908227e57bb16de215683060867d1821a10892a8bf9db7abdba1",
-         intel: "57a34ba02c5704cc376bcd23f810d884ddb7d4004c0d2e9564959c3f12a18c5a"
+  arch arm: "aarch64", intel: "x86_64"
 
-  url "https://github.com/haex-space/haex-vault/releases/download/v#{version}/Haex.Vault_#{version}_#{Hardware::CPU.intel? ? "x64" : "aarch64"}.dmg",
+  version "3.2.2"
+  sha256 arm:   "b388cf3728fcd06a701aabd5abd0bc8a01e5fafde2d5d5145480eea91b338be9",
+         intel: "f2ac3c74e34e84fe3b1b9311f5a2f367780e90f86a7cf9606f4c7e946505ca0e"
+
+  url "https://github.com/haex-space/haex-vault/releases/download/v#{version}/haexvault-#{version}-macos-#{arch}.dmg",
       verified: "github.com/haex-space/haex-vault/"
-  name "Haex Vault"
+  name "HaexVault"
   desc "Build once. Run everywhere. Sync automatically"
   homepage "https://haex.space"
 
@@ -15,14 +17,15 @@ cask "haex-vault" do
   end
 
   auto_updates false
-  depends_on macos: ">= :big_sur"
+  depends_on macos: ">= :catalina"
 
-  app "Haex Vault.app"
+  app "HaexVault.app"
 
   zap trash: [
     "~/Library/Application Support/space.haex.vault",
     "~/Library/Caches/space.haex.vault",
     "~/Library/Preferences/space.haex.vault.plist",
     "~/Library/Saved Application State/space.haex.vault.savedState",
+    "~/Library/WebKit/space.haex.vault",
   ]
 end
