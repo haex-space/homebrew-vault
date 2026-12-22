@@ -1,9 +1,11 @@
 name: Sync Cask
 
 # Pull-based update: this workflow polls haex-vault's latest GitHub release
-# and rewrites Casks/haex-vault.rb when a new version appears. Runs in this
-# repo and only writes to this repo, so the auto-provisioned GITHUB_TOKEN
-# is sufficient — no PAT, no cross-repo auth.
+# and rewrites Casks/haex-vault.rb (through scripts/render-cask.sh) when a new
+# version appears. haex-vault's release workflow also dispatches it right
+# after it publishes a release, so the cask follows within minutes; the cron
+# is the fallback. Runs in this repo and only writes to this repo, so the
+# auto-provisioned GITHUB_TOKEN is sufficient.
 
 on:
   schedule:
@@ -68,52 +70,34 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.target.outputs.tag }}
+          VERSION: ${{ steps.target.outputs.version }}
         run: |
-          # Probe the release's asset list FIRST. `gh release download` itself
-          # exits non-zero on "no assets to download", which under `bash -e`
-          # would kill the step before our soft-fail path runs. The probe is a
-          # plain API call — auth/network errors still propagate as real
-          # failures.
-          assets=$(gh api "repos/haex-space/haex-vault/releases/tags/$TAG" --jq '[.assets[].name] | join(" ")')
-          arm_name=$(echo "$assets" | tr ' ' '\n' | grep -E 'aarch64.*\.dmg$' | head -1 || true)
-          intel_name=$(echo "$assets" | tr ' ' '\n' | grep -E 'x64.*\.dmg$' | head -1 || true)
-
-          if [ -z "$arm_name" ] || [ -z "$intel_name" ]; then
-            # haex-vault tags the release before the Build workflow finishes
-            # uploading the .dmg assets (~1h20m gap). Soft-fail so the cron
-            # simply retries 30min later instead of marking the run as failed.
-            echo "::warning::Release $TAG has no macOS .dmg yet (aarch64=$arm_name intel=$intel_name) — haex-vault Build still running; next cron will retry"
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
+          set -euo pipefail
+          # The release names its disk images haexvault-<version>-macos-<arch>.dmg. A release whose images
+          # are not uploaded yet is retried by the next run instead of failing this one.
+          assets=$(gh api "repos/haex-space/haex-vault/releases/tags/$TAG" --jq '.assets[].name')
           tmp=$(mktemp -d)
-          gh release download "$TAG" \
-            --repo haex-space/haex-vault \
-            --pattern '*.dmg' \
-            --dir "$tmp"
-
-          arm="$tmp/$arm_name"
-          intel="$tmp/$intel_name"
-
+          for arch in aarch64 x86_64; do
+            name="haexvault-$VERSION-macos-$arch.dmg"
+            if ! grep -qx "$name" <<< "$assets"; then
+              echo "::warning::Release $TAG has no $name yet; the next run retries"
+              echo "ready=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            gh release download "$TAG" --repo haex-space/haex-vault --pattern "$name" --dir "$tmp"
+            echo "${arch}_sha=$(sha256sum "$tmp/$name" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+          done
           echo "ready=true" >> "$GITHUB_OUTPUT"
-          echo "arm_sha=$(sha256sum "$arm" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
-          echo "intel_sha=$(sha256sum "$intel" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
 
       - name: Rewrite cask file
         if: steps.diff.outputs.skip != 'true' && steps.hashes.outputs.ready == 'true'
         env:
           VERSION: ${{ steps.target.outputs.version }}
-          ARM_SHA: ${{ steps.hashes.outputs.arm_sha }}
-          INTEL_SHA: ${{ steps.hashes.outputs.intel_sha }}
+          ARM_SHA: ${{ steps.hashes.outputs.aarch64_sha }}
+          INTEL_SHA: ${{ steps.hashes.outputs.x86_64_sha }}
         run: |
-          file=Casks/haex-vault.rb
-          sed -i -E "s|(  version\s+)\"[^\"]+\"|\1\"$VERSION\"|" "$file"
-          sed -i -E "s|(sha256\s+arm:\s+)\"[^\"]+\"|\1\"$ARM_SHA\"|" "$file"
-          sed -i -E "s|(intel:\s+)\"[^\"]+\"|\1\"$INTEL_SHA\"|" "$file"
-
-          echo "--- rewritten cask ---"
-          cat "$file"
+          scripts/render-cask.sh "$VERSION" "$ARM_SHA" "$INTEL_SHA"
+          cat Casks/haex-vault.rb
 
       - name: Commit and push
         if: steps.diff.outputs.skip != 'true' && steps.hashes.outputs.ready == 'true'
@@ -124,7 +108,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Casks/haex-vault.rb
           if git diff --staged --quiet; then
-            echo "::warning::No diff after rewrite — sed patterns might be out of sync with cask layout"
+            echo "::warning::No diff after rewrite: the cask already named this release"
             exit 0
           fi
           git commit -m "chore: bump haex-vault to v$VERSION"

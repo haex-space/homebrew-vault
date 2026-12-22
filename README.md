@@ -1,6 +1,6 @@
 # homebrew-vault
 
-Homebrew tap for [Haex Vault](https://haex.space).
+Homebrew tap for [HaexVault](https://haex.space).
 
 ## Install
 
@@ -17,11 +17,19 @@ brew upgrade --cask haex-vault
 
 ## How it stays current
 
-`.github/workflows/sync-cask.yml` polls
-[haex-space/haex-vault](https://github.com/haex-space/haex-vault) for new
-releases every 30 minutes (configurable via cron) and rewrites
-`Casks/haex-vault.rb` with the new version + checksums. A manual run is
-also available via the **Sync Cask** workflow's *Run workflow* button.
+`scripts/render-cask.sh <version> <arm sha256> <intel sha256>` writes
+`Casks/haex-vault.rb`; nothing else writes the cask.
+
+`.github/workflows/sync-cask.yml` reads the latest release of
+[haex-space/haex-vault](https://github.com/haex-space/haex-vault), hashes its
+`haexvault-<version>-macos-aarch64.dmg` and `-macos-x86_64.dmg` and renders the
+cask with them. haex-vault's release workflow dispatches it right after a
+release is published; a cron every 30 minutes is the fallback, and the
+**Sync Cask** workflow's *Run workflow* button starts it by hand.
+
+Before haex-vault publishes a release, its release workflow renders the cask
+for the release candidate with the same script and installs it on macOS, so a
+cask that does not install never reaches users (haex-vault spec 124).
 
 The workflow runs entirely inside this repo and uses the auto-provisioned
-`GITHUB_TOKEN` to push back. No PAT, no cross-repo auth.
+`GITHUB_TOKEN` to push back.
