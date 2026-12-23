@@ -28,6 +28,8 @@ for sha in "$arm_sha" "$intel_sha"; do
     fi
 done
 
+# No `depends_on macos:`: the app runs on 10.15 and later, and Homebrew refuses a cask that names a macOS
+# version it has dropped itself.
 mkdir -p "$(dirname "$out")"
 cat > "$out" << EOF
 cask "haex-vault" do
@@ -37,8 +39,7 @@ cask "haex-vault" do
   sha256 arm:   "$arm_sha",
          intel: "$intel_sha"
 
-  url "https://github.com/haex-space/haex-vault/releases/download/v#{version}/haexvault-#{version}-macos-#{arch}.dmg",
-      verified: "github.com/haex-space/haex-vault/"
+  url "https://github.com/haex-space/haex-vault/releases/download/v#{version}/haexvault-#{version}-macos-#{arch}.dmg"
   name "HaexVault"
   desc "Build once. Run everywhere. Sync automatically"
   homepage "https://haex.space"
@@ -49,7 +50,6 @@ cask "haex-vault" do
   end
 
   auto_updates false
-  depends_on macos: ">= :catalina"
 
   app "HaexVault.app"
 
