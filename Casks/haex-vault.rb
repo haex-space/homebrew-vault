@@ -1,9 +1,9 @@
 cask "haex-vault" do
   arch arm: "aarch64", intel: "x86_64"
 
-  version "3.2.2"
-  sha256 arm:   "b388cf3728fcd06a701aabd5abd0bc8a01e5fafde2d5d5145480eea91b338be9",
-         intel: "f2ac3c74e34e84fe3b1b9311f5a2f367780e90f86a7cf9606f4c7e946505ca0e"
+  version "3.2.3"
+  sha256 arm:   "616e4b84b52e69d64063b885add73226392849be66f4de9d7319234de5b6ce7e",
+         intel: "137f5765f8a191f0d785ec28e772ece912ea2328d3366e2cde5f10e6f7299c38"
 
   url "https://github.com/haex-space/haex-vault/releases/download/v#{version}/haexvault-#{version}-macos-#{arch}.dmg"
   name "HaexVault"
