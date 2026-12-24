@@ -5,9 +5,12 @@ Homebrew tap for [HaexVault](https://haex.space).
 ## Install
 
 ```sh
-brew tap haex-space/vault
-brew install --cask haex-vault
+brew install --cask haex-space/vault/haex-vault
 ```
+
+The full name adds this tap and trusts this one cask. Homebrew 6 and later
+refuse the short name `haex-vault` until the cask is
+[trusted](https://docs.brew.sh/Tap-Trust).
 
 ## Update
 
